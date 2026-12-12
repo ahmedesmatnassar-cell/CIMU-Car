@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d91">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>حركة السيارة</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;
+     background:#fff;color:#0b1220;overflow:hidden;-webkit-text-size-adjust:100%}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:8px;gap:8px}
+
+/* الأيقونات */
+.ic{width:1em;height:1em;display:inline-block;vertical-align:middle;
+    fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* شريط الحالة */
+#badge{position:fixed;top:6px;left:8px;z-index:60;display:flex;align-items:center;gap:4px;
+       background:#fff;border-radius:999px;padding:3px 8px;font-size:15px;font-weight:800;
+       color:#16a34a;line-height:1}
+#badge .ic{width:18px;height:18px}
+#badge.wait{color:#dc2626}
+#badge.off{color:#94a3b8}
+#badge-n{display:none}
+#badge.wait #badge-n{display:inline}
+body.is-done #badge{display:none}
+
+.screen{display:none;flex:1;flex-direction:column;gap:10px;min-height:0}
+.screen.on{display:flex}
+
+.btn{border:0;border-radius:24px;color:#fff;display:flex;align-items:center;
+     justify-content:center;line-height:1;padding:0;font-family:inherit}
+.btn.green{background:#16a34a;box-shadow:0 7px 0 #0d7a35}
+.btn.red{background:#dc2626;box-shadow:0 7px 0 #9b1c1c}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.huge{flex:1;font-size:min(30vw,140px)}
+.row-btns{display:flex;gap:12px;flex:0 0 auto;height:min(34vh,220px)}
+.row-btns .btn{flex:1;font-size:min(20vw,90px)}
+.hero{flex:1;display:flex;align-items:center;justify-content:center;font-size:min(30vw,150px);color:#0b3d91}
+.hero.warn{color:#d97706}
+.warn-big{flex:0 0 auto;text-align:center;font-size:min(7vw,30px);font-weight:800;line-height:1.45;
+          padding:0 6px;white-space:pre-line}
+
+.mode{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+      height:min(13vw,56px);font-size:min(10vw,44px)}
+.mode.start{color:#0b3d91}
+.mode.end{color:#c2410c}
+.lastbox{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;color:#64748b}
+.lastbox .ic{width:min(6.5vw,26px);height:min(6.5vw,26px)}
+.lastnum{font-size:min(8vw,34px);font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}
+.odonum{flex:0 0 auto;text-align:center;direction:ltr;font-variant-numeric:tabular-nums;
+        font-size:min(19vw,96px);font-weight:900;letter-spacing:2px;padding:2px 0;
+        border-bottom:5px solid #e2e8f0;min-height:min(24vw,120px);line-height:min(24vw,120px)}
+.odonum.empty{color:#cbd5e1}
+.odonum[data-len="6"]{font-size:min(16vw,80px)}
+.odonum[data-len="7"]{font-size:min(14vw,70px)}
+.pad{flex:1;display:grid;direction:ltr;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);
+     gap:8px;min-height:0}
+.key{border:2px solid #e2e8f0;background:#f8fafc;border-radius:20px;font-family:inherit;
+     font-size:min(9vw,42px);font-weight:900;color:#0b1220;padding:0;
+     display:flex;align-items:center;justify-content:center}
+.key:active{background:#dbeafe}
+.key.back{background:#fff1f2;border-color:#fecdd3;font-size:min(7vw,34px)}
+.key.ok{background:#16a34a;border:0;color:#fff;font-size:min(12vw,56px);box-shadow:0 5px 0 #0d7a35}
+.key.ok:active{transform:translateY(4px);box-shadow:none}
+
+.voice-top{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:min(12vw,52px)}
+.mic{width:min(64vw,320px);height:min(64vw,320px);border-radius:50%;border:0;margin:auto;
+     background:radial-gradient(circle at 35% 28%,#ef4444,#b91c1c);color:#fff;
+     display:flex;align-items:center;justify-content:center;padding:0;
+     box-shadow:0 12px 0 #7f1d1d;transition:transform .08s;font-size:min(28vw,130px)}
+.mic.listen{animation:pulse 1.15s infinite}
+.mic:active{transform:translateY(6px)}
+@keyframes pulse{
+  0%{box-shadow:0 12px 0 #7f1d1d,0 0 0 0 rgba(239,68,68,.65)}
+  70%{box-shadow:0 12px 0 #7f1d1d,0 0 0 min(9vw,46px) rgba(239,68,68,0)}
+  100%{box-shadow:0 12px 0 #7f1d1d,0 0 0 0 rgba(239,68,68,0)}
+}
+.heard{flex:0 0 auto;min-height:40px;max-height:24vh;overflow:hidden;text-align:center;
+       font-size:min(5.5vw,22px);line-height:1.5;color:#334155;padding:0 8px}
+.hidden{display:none !important}
+
+.sum{flex:1;display:flex;flex-direction:column;justify-content:center;gap:min(3vh,22px)}
+.srow{display:flex;align-items:center;gap:14px;justify-content:center}
+.srow .ic{width:min(9vw,40px);height:min(9vw,40px);color:#0b3d91;stroke-width:2.2}
+.sval{font-size:min(11vw,52px);font-weight:900;direction:ltr;font-variant-numeric:tabular-nums}
+.desc{flex:0 0 auto;text-align:center;font-size:min(5vw,20px);color:#64748b;
+      max-height:16vh;overflow:hidden;padding:0 10px}
+#sc-confirm .huge{height:min(26vh,180px);flex:0 0 auto}
+
+.done{background:#16a34a;border-radius:26px;align-items:center;justify-content:center;color:#fff}
+.doneicon{font-size:min(46vw,220px)}
+.doneicon .ic{stroke-width:3}
+.doneword{font-size:min(7vw,30px);font-weight:800;margin-top:10px;text-align:center}
+.done.off{background:#b45309}
+
+.pass-label{flex:0 0 auto;text-align:center;font-size:min(6vw,26px);font-weight:800;color:#334155}
+.pass-input{flex:0 0 auto;width:100%;font-family:inherit;font-size:min(8vw,34px);font-weight:800;
+  padding:16px;border:3px solid #cbd5e1;border-radius:18px;text-align:center;direction:ltr;
+  letter-spacing:2px;-webkit-user-select:text;user-select:text}
+.pass-input:focus{outline:none;border-color:#0b3d91}
+</style>
+</head>
+<body>
+
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-car" viewBox="0 0 24 24">
+    <path d="M2.6 16.4v-3.1l2.1-1.2 2.2-3.6c.3-.5.9-.8 1.5-.8h7.2c.6 0 1.2.3 1.5.8l2.2 3.6 2.1 1.2v3.1"/>
+    <path d="M2.6 16.4h18.8"/>
+    <circle cx="7.2" cy="16.4" r="1.9"/><circle cx="16.8" cy="16.4" r="1.9"/>
+    <path d="M6.5 12.1h11"/>
+  </symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24">
+    <path d="M5 21V4"/><path d="M5 4h12l-2.2 3.5L17 11H5"/>
+  </symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24">
+    <path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.3"/>
+  </symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24">
+    <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+    <path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18.2V21"/>
+  </symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24">
+    <rect x="6" y="6" width="12" height="12" rx="2.5"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="M4 12.5l5.2 5.2L20 6.6"/>
+  </symbol>
+  <symbol id="i-again" viewBox="0 0 24 24">
+    <path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/>
+  </symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10.5h18"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24">
+    <path d="M12 3.5l8.5 15H3.5z"/><path d="M12 9.5v4.5"/><path d="M12 17h.01"/>
+  </symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24">
+    <path d="M7.5 18a4.5 4.5 0 0 1 0-9 5.8 5.8 0 0 1 11 1.6A3.7 3.7 0 0 1 17.5 18z"/>
+  </symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24">
+    <rect x="4.5" y="10.4" width="15" height="10.6" rx="2.6"/>
+    <path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8"/>
+  </symbol>
+  <symbol id="i-wifioff" viewBox="0 0 24 24">
+    <path d="M2.5 2.5l19 19"/>
+    <path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 13a10 10 0 0 1 3-2.1"/>
+    <path d="M16 10.9a10 10 0 0 1 3 2.1"/><circle cx="12" cy="20" r="1.1"/>
+  </symbol>
+</svg>
+
+<div id="badge"><svg class="ic"><use href="#i-cloud"/></svg><span id="badge-n">0</span></div>
+
+<main id="app">
+
+  <section id="sc-warn" class="screen">
+    <div class="hero warn" id="warn-icon"><svg class="ic"><use href="#i-alert"/></svg></div>
+    <div class="warn-big" id="warn-big"></div>
+    <div class="row-btns">
+      <button id="warn-yes" class="btn green"><svg class="ic"><use href="#i-check"/></svg></button>
+      <button id="warn-no" class="btn red hidden"><svg class="ic"><use href="#i-again"/></svg></button>
+    </div>
+  </section>
+
+  <section id="sc-odo" class="screen">
+    <div class="mode start" id="odo-mode"><svg class="ic"><use href="#i-car"/></svg></div>
+    <div class="lastbox"><svg class="ic"><use href="#i-gauge"/></svg><span class="lastnum" id="odo-last">—</span></div>
+    <div class="odonum empty" id="odo-val">0</div>
+    <div class="pad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key back" data-k="back"><svg class="ic"><use href="#i-again"/></svg></button>
+      <button class="key" data-k="0">0</button>
+      <button class="key ok" id="odo-ok"><svg class="ic"><use href="#i-check"/></svg></button>
+    </div>
+  </section>
+
+  <section id="sc-voice" class="screen">
+    <div class="voice-top"><span class="mode start" id="voice-mode"><svg class="ic"><use href="#i-car"/></svg></span></div>
+    <button id="mic" class="mic"><svg class="ic"><use href="#i-mic"/></svg></button>
+    <div class="heard" id="heard"></div>
+    <div class="row-btns hidden" id="voice-btns">
+      <button id="voice-ok" class="btn green"><svg class="ic"><use href="#i-check"/></svg></button>
+      <button id="voice-again" class="btn red"><svg class="ic"><use href="#i-again"/></svg></button>
+    </div>
+  </section>
+
+  <section id="sc-confirm" class="screen">
+    <div class="sum">
+      <div class="srow"><svg class="ic"><use href="#i-cal"/></svg><span class="sval" id="sum-date"></span></div>
+      <div class="srow"><svg class="ic"><use href="#i-clock"/></svg><span class="sval" id="sum-time"></span></div>
+      <div class="srow"><svg class="ic"><use href="#i-gauge"/></svg><span class="sval" id="sum-odo"></span></div>
+    </div>
+    <div class="desc" id="sum-desc"></div>
+    <button id="confirm-send" class="btn green huge"><svg class="ic"><use href="#i-check"/></svg></button>
+  </section>
+
+  <section id="sc-done" class="screen done">
+    <div class="doneicon"><svg class="ic"><use href="#i-check"/></svg></div>
+    <div class="doneword" id="done-word"></div>
+  </section>
+
+  <section id="sc-pass" class="screen">
+    <div class="hero"><svg class="ic"><use href="#i-lock"/></svg></div>
+    <div class="pass-label">كلمة السر</div>
+    <input id="pass-input" class="pass-input" type="password" inputmode="text"
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr">
+    <div class="row-btns"><button id="pass-ok" class="btn green"><svg class="ic"><use href="#i-check"/></svg></button></div>
+  </section>
+
+  <section id="sc-nonet" class="screen">
+    <div class="hero"><svg class="ic"><use href="#i-wifioff"/></svg></div>
+    <div class="row-btns"><button id="nonet-retry" class="btn green"><svg class="ic"><use href="#i-again"/></svg></button></div>
+  </section>
+
+</main>
+<script src="config.js"></script>
+<!--APP-->
+<script>
+/* ============================================================
+   تطبيق حركة السيارة - عربية واحدة، سواق واحد
+   ============================================================ */
+(function(){
+'use strict';
+
+var CFG      = window.CIMU_CONFIG || {};
+var API_URL  = String(CFG.apiUrl || '').trim();
+var TOKEN    = String(CFG.token  || '').trim();
+var K_STATE  = 'cimu_car_state_v1';
+var K_QUEUE  = 'cimu_car_queue_v1';
+var K_PASS   = 'cimu_car_pass_v1';
+var MAX_ODO  = 9999999;
+var STALE_H  = 12;
+
+var S = { open:null, lastOdo:0, known:false, mode:'start', odo:'', desc:'', busy:false };
+
+function $(id){ return document.getElementById(id); }
+function show(id){
+  var a = document.querySelectorAll('.screen');
+  for(var i=0;i<a.length;i++){ a[i].classList.toggle('on', a[i].id===id); }
+  document.body.classList.toggle('is-done', id === 'sc-done');
+}
+function vib(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms||25); }catch(e){} }
+function pad2(n){ return (n<10?'0':'')+n; }
+function ymd(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function hm(d){ return pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function dmy(s){ var p=String(s).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function parseLocal(dateStr, timeStr){
+  var a=String(dateStr).split('-'), b=String(timeStr||'00:00').split(':');
+  return new Date(+a[0], (+a[1])-1, +a[2], +(b[0]||0), +(b[1]||0), 0);
+}
+function hoursSince(d,t){ return (Date.now()-parseLocal(d,t).getTime())/3600000; }
+function uid(){ return 'M'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
+/* ---------- الكلام ---------- */
+var arVoice = null;
+function pickVoice(){
+  try{
+    var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    for(var i=0;i<vs.length;i++){ if(/^ar/i.test(vs[i].lang)) return vs[i]; }
+  }catch(e){}
+  return null;
+}
+function speak(t){
+  try{
+    if(!window.speechSynthesis || !t) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(String(t));
+    u.lang='ar-EG'; u.rate=0.95; u.pitch=1;
+    if(arVoice) u.voice = arVoice;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if(window.speechSynthesis){
+  try{ speechSynthesis.onvoiceschanged = function(){ arVoice = pickVoice(); }; }catch(e){}
+  setTimeout(function(){ arVoice = pickVoice(); }, 300);
+}
+
+/* ---------- كلمة السر ---------- */
+var passNeeded = false;
+function getPass(){ try{ return localStorage.getItem(K_PASS) || ''; }catch(e){ return ''; } }
+function setPass(v){
+  try{ if(v) localStorage.setItem(K_PASS, v); else localStorage.removeItem(K_PASS); }catch(e){}
+}
+function isPassError(e){ return !!(e && e.code === 'pass'); }
+function showPass(){
+  passNeeded = true;
+  $('pass-input').value = '';
+  show('sc-pass');
+  speak('اكتب كلمة السر');
+  setTimeout(function(){ try{ $('pass-input').focus(); }catch(e){} }, 250);
+}
+function onPassError(){ setPass(''); showPass(); }
+
+/* ---------- الحالة ---------- */
+function saveState(){
+  try{ localStorage.setItem(K_STATE, JSON.stringify({ open:S.open, lastOdo:S.lastOdo })); }catch(e){}
+}
+function loadState(){
+  try{
+    var j = JSON.parse(localStorage.getItem(K_STATE)||'null');
+    if(j){ S.open = j.open || null; S.lastOdo = Number(j.lastOdo)||0; S.known = true; }
+  }catch(e){}
+}
+
+/* ---------- الطابور ---------- */
+function qGet(){ try{ return JSON.parse(localStorage.getItem(K_QUEUE)||'[]'); }catch(e){ return []; } }
+function qSet(a){ try{ localStorage.setItem(K_QUEUE, JSON.stringify(a)); }catch(e){} paintBadge(); }
+function qPush(it){ var a=qGet(); a.push(it); qSet(a); }
+
+function paintBadge(){
+  var n = qGet().length, el = $('badge');
+  el.className = (navigator.onLine === false) ? 'off' : (n ? 'wait' : '');
+  $('badge-n').textContent = n ? String(n) : '';
+}
+
+/* ---------- السيرفر ---------- */
+function api(payload){
+  if(!API_URL || API_URL.indexOf('http') !== 0) return Promise.reject(new Error('no-api'));
+  var body = JSON.stringify(Object.assign({ token:TOKEN, pass:getPass() }, payload));
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 20000);
+  var opts = { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+               body:body, redirect:'follow' };
+  if(ctrl) opts.signal = ctrl.signal;
+  return fetch(API_URL, opts).then(function(res){
+    clearTimeout(timer);
+    if(!res.ok) throw new Error('http '+res.status);
+    return res.text();
+  }).then(function(txt){
+    var j;
+    try{ j = JSON.parse(txt); }catch(e){ throw new Error('bad-json'); }
+    if(!j || j.ok !== true){
+      var e = new Error((j && j.error) || 'server');
+      if(j && j.error === 'pass') e.code = 'pass';
+      throw e;
+    }
+    return j;
+  }, function(err){ clearTimeout(timer); throw err; });
+}
+
+/* ---------- إرسال الطابور ---------- */
+var flushing = false;
+function flush(){
+  if(flushing) return Promise.resolve();
+  flushing = true;
+  function step(){
+    var arr = qGet();
+    if(!arr.length){ flushing = false; paintBadge(); return Promise.resolve(); }
+    var item = arr[0];
+    return api(item).then(function(r){
+      var cur = qGet(); cur.shift(); qSet(cur);
+      applyServer(r, item);
+      return step();
+    }, function(err){
+      flushing = false; paintBadge(); throw err;
+    });
+  }
+  return step().then(function(){ flushing=false; paintBadge(); },
+                     function(){ flushing=false; paintBadge(); });
+}
+
+function applyServer(r, item){
+  if(item && item.action === 'start'){
+    S.open = { id:item.movementId, date:item.date, time:item.time, odo:Number(item.odo) };
+    S.lastOdo = Math.max(S.lastOdo, Number(item.odo)||0);
+  }else if(item && item.action === 'end'){
+    S.lastOdo = Math.max(S.lastOdo, Number(item.odo)||0);
+    S.open = null;
+  }
+  if(r && r.open !== undefined){ S.open = r.open || null; S.known = true; }
+  if(r && typeof r.lastOdo === 'number'){ S.lastOdo = Math.max(S.lastOdo, r.lastOdo); }
+  saveState();
+}
+
+/* ---------- التشغيل ---------- */
+function boot(){
+  loadState();
+  paintBadge();
+  if(!getPass()){ showPass(); return; }
+
+  flush().catch(function(e){ if(isPassError(e)){ onPassError(); return true; } })
+    .then(function(stopped){
+      if(stopped === true || passNeeded) return;
+      return api({ action:'getState' }).then(function(r){
+        S.open = r.open || null;
+        S.lastOdo = Math.max(Number(r.lastOdo)||0, Number(S.lastOdo)||0);
+        S.known = true; saveState();
+      }, function(e){
+        if(isPassError(e)){ onPassError(); return; }
+        /* نكمل بالحالة المحفوظة */
+      });
+    })
+    .then(function(){
+      if(passNeeded) return;
+      if(!S.known){ show('sc-nonet'); speak('مفيش نت.'); return; }
+      route();
+    });
+}
+
+function passOk(){
+  var v = String($('pass-input').value || '').trim();
+  if(!v){ speak('اكتب كلمة السر'); return; }
+  vib(30);
+  setPass(v);
+  passNeeded = false;
+  $('pass-input').value = '';
+  api({ action:'getState' }).then(function(r){
+    S.open = r.open || null;
+    S.lastOdo = Math.max(Number(r.lastOdo)||0, Number(S.lastOdo)||0);
+    S.known = true; saveState();
+    flush().catch(function(){}).then(function(){ route(); });
+  }, function(e){
+    if(isPassError(e)){ setPass(''); speak('كلمة السر غلط. جرب تاني.'); showPass(); }
+    else { boot(); }
+  });
+}
+
+function refresh(){
+  return api({ action:'getState' }).then(function(r){
+    S.open = r.open || null;
+    S.lastOdo = Math.max(Number(r.lastOdo)||0, Number(S.lastOdo)||0);
+    S.known = true; saveState();
+  }).catch(function(){});
+}
+
+function route(){
+  if(S.open){
+    var stale = (S.open.date !== ymd(new Date())) && (hoursSince(S.open.date, S.open.time) > STALE_H);
+    if(stale){ warnStale(); return; }
+    S.mode = 'end';
+  }else{
+    S.mode = 'start';
+  }
+  startOdo();
+}
+
+/* ---------- تنبيه ---------- */
+function warnScreen(opts){
+  $('warn-icon').innerHTML = '<svg class="ic"><use href="#'+(opts.icon||'i-alert')+'"/></svg>';
+  $('warn-big').textContent = opts.text || '';
+  var yes = $('warn-yes'), no = $('warn-no');
+  yes.onclick = function(){ vib(25); opts.onYes(); };
+  if(opts.onNo){
+    no.classList.remove('hidden');
+    no.onclick = function(){ vib(25); opts.onNo(); };
+  }else{
+    no.classList.add('hidden');
+  }
+  show('sc-warn');
+  speak(opts.say || '');
+}
+
+function warnStale(){
+  var o = S.open;
+  warnScreen({
+    icon:'i-clock',
+    text:'حركة مفتوحة من '+dmy(o.date)+' الساعة '+o.time+'\nهقفلها وأبدأ حركة جديدة',
+    say:'فيه حركة مفتوحة من يوم '+dmy(o.date)+' الساعة '+o.time+'. هقفلها وأبدأ حركة جديدة.',
+    onYes:function(){
+      api({ action:'closeStale', movementId:o.id, startDate:o.date })
+        .then(function(){ S.open=null; saveState(); S.mode='start'; startOdo(); })
+        .catch(function(){ S.open=null; saveState(); S.mode='start'; startOdo(); });
+    }
+  });
+}
+
+/* ---------- العداد ---------- */
+function startOdo(){
+  S.odo = ''; S.desc = '';
+  renderOdo();
+  show('sc-odo');
+  speak(S.mode==='start' ? 'اكتب عداد البداية' : 'اكتب عداد النهاية');
+}
+
+function renderOdo(){
+  var v = S.odo, el = $('odo-val');
+  el.textContent = v ? v : '0';
+  el.classList.toggle('empty', !v);
+  el.setAttribute('data-len', String(v.length));
+  var m = $('odo-mode');
+  m.className = 'mode ' + (S.mode==='start' ? 'start' : 'end');
+  m.innerHTML = '<svg class="ic"><use href="#'+(S.mode==='start'?'i-car':'i-flag')+'"/></svg>';
+  var ref = (S.mode==='end' && S.open) ? Number(S.open.odo) : Number(S.lastOdo||0);
+  $('odo-last').textContent = ref ? String(ref) : '—';
+}
+
+function keyPress(k){
+  vib(20);
+  if(k === 'back'){ S.odo = S.odo.slice(0,-1); }
+  else if(/^[0-9]$/.test(k)){
+    if(S.odo.length >= 7) return;
+    if(S.odo === '0') S.odo = '';
+    S.odo += k;
+  }
+  renderOdo();
+}
+
+function odoOk(){
+  vib(30);
+  if(!S.odo){ speak('اكتب الرقم الأول'); return; }
+  var n = Number(S.odo);
+  if(!isFinite(n) || n <= 0 || n > MAX_ODO){ speak('الرقم مش مظبوط. اكتبه تاني.'); return; }
+  var ref = (S.mode==='end' && S.open) ? Number(S.open.odo) : Number(S.lastOdo||0);
+  if(ref && n < ref){
+    warnScreen({
+      icon:'i-alert',
+      text:'الرقم '+n+'\nأقل من '+ref,
+      say:'خلي بالك. الرقم '+n+' أقل من '+ref+'. لو صح دوس الأخضر، لو غلط دوس الأحمر.',
+      onYes:function(){ goVoice(); },
+      onNo:function(){ S.odo=''; renderOdo(); show('sc-odo'); }
+    });
+    return;
+  }
+  goVoice();
+}
+
+/* ---------- الصوت ---------- */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var rec = null, listening = false, silenceTimer = null, finalText = '', tries = 0;
+
+function goVoice(){
+  finalText = '';
+  $('heard').textContent = '';
+  $('voice-btns').classList.add('hidden');
+  var m = $('voice-mode');
+  m.className = 'mode ' + (S.mode==='start' ? 'start' : 'end');
+  m.innerHTML = '<svg class="ic"><use href="#'+(S.mode==='start'?'i-car':'i-flag')+'"/></svg>';
+  setListening(false);
+  show('sc-voice');
+  speak(S.mode==='start' ? 'قول عملت إيه' : 'قول وصلت فين');
+}
+
+function setListening(on){
+  listening = on;
+  var m = $('mic');
+  m.classList.toggle('listen', on);
+  m.querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-mic');
+}
+
+function armSilence(){
+  clearTimeout(silenceTimer);
+  silenceTimer = setTimeout(function(){
+    if(rec && listening){ try{ rec.stop(); }catch(e){} }
+  }, 3000);
+}
+
+function startRec(){
+  if(!SR){
+    speak('المايك مش شغال على الموبايل ده.');
+    noSpeechPath();
+    return;
+  }
+  finalText = '';
+  $('heard').textContent = '';
+  try{ rec = new SR(); }catch(e){ noSpeechPath(); return; }
+  rec.lang = 'ar-EG';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  rec.onstart = function(){ setListening(true); armSilence(); };
+  rec.onresult = function(ev){
+    var interim = '';
+    for(var i=ev.resultIndex; i<ev.results.length; i++){
+      var r = ev.results[i];
+      if(r.isFinal) finalText += r[0].transcript + ' ';
+      else interim += r[0].transcript;
+    }
+    $('heard').textContent = (finalText + interim).trim();
+    armSilence();
+  };
+  rec.onerror = function(ev){
+    var code = (ev && ev.error) || '';
+    if(code === 'network') speak('النت واقع.');
+    else if(code === 'not-allowed' || code === 'service-not-allowed') speak('المايك مقفول من إعدادات الموبايل.');
+  };
+  rec.onend = function(){
+    clearTimeout(silenceTimer);
+    setListening(false);
+    var t = (finalText || $('heard').textContent || '').trim();
+    if(t){ review(t); }
+    else{
+      tries++;
+      if(tries >= 3){ noSpeechPath(); }
+      else{ speak('مسمعتش حاجة. جرب تاني.'); }
+    }
+  };
+  try{ rec.start(); }catch(e){ noSpeechPath(); }
+}
+
+function stopRec(){ if(rec && listening){ try{ rec.stop(); }catch(e){} } }
+
+function review(t){
+  S.desc = t;
+  $('heard').textContent = t;
+  $('voice-btns').classList.remove('hidden');
+  speak('سمعت: ' + t + '. لو صح دوس الأخضر، ولو غلط دوس الأحمر.');
+}
+
+function noSpeechPath(){
+  warnScreen({
+    icon:'i-mic',
+    text:'الصوت مش راضي يشتغل\nنبعت من غير وصف؟',
+    say:'الصوت مش راضي يشتغل. تحب نبعت من غير وصف؟ الأخضر أيوه، والأحمر نجرب تاني.',
+    onYes:function(){ S.desc=''; goConfirm(); },
+    onNo:function(){ tries=0; goVoice(); }
+  });
+}
+
+/* ---------- التأكيد ---------- */
+function goConfirm(){
+  var now = new Date();
+  $('sum-date').textContent = dmy(ymd(now));
+  $('sum-time').textContent = hm(now);
+  $('sum-odo').textContent  = S.odo;
+  $('sum-desc').textContent = S.desc || '';
+  show('sc-confirm');
+  var say = (S.mode==='start' ? 'بداية. ' : 'نهاية. ') + 'العداد ' + S.odo + '. الساعة ' + hm(now) + '.';
+  if(S.desc) say += ' الوصف: ' + S.desc;
+  say += ' دوس الأخضر للإرسال.';
+  speak(say);
+}
+
+/* ---------- الإرسال ---------- */
+function buildItem(){
+  var now = new Date();
+  if(S.mode === 'start'){
+    return { action:'start', clientId:uid(), movementId:uid(),
+             date:ymd(now), time:hm(now), odo:Number(S.odo), desc:S.desc || '' };
+  }
+  return { action:'end', clientId:uid(), movementId:(S.open && S.open.id) || '',
+           startDate:(S.open && S.open.date) || ymd(now),
+           date:ymd(now), time:hm(now), odo:Number(S.odo), desc:S.desc || '' };
+}
+
+function doSend(){
+  if(S.busy) return;
+  S.busy = true;
+  vib(40);
+  var item = buildItem();
+  var btn = $('confirm-send');
+  btn.style.opacity = '0.5';
+
+  api(item).then(function(r){
+    S.busy = false; btn.style.opacity = '1';
+    applyServer(r, item);
+    doneScreen(false, r);
+    flush().catch(function(){});
+  }, function(e){
+    S.busy = false; btn.style.opacity = '1';
+    qPush(item);
+    applyServer(null, item);
+    doneScreen(true, null);
+    if(isPassError(e)) onPassError();
+  });
+}
+
+function doneScreen(offline, r){
+  $('sc-done').classList.toggle('off', !!offline);
+  $('sc-done').querySelector('.doneicon use').setAttribute('href', offline ? '#i-cloud' : '#i-check');
+  var km = (r && typeof r.km === 'number') ? r.km : null;
+  if(offline){ speak('مفيش نت. حفظت الحركة وهتروح لوحدها.'); }
+  else if(S.mode === 'start'){ speak('تم. الحركة بدأت.'); }
+  else { speak(km !== null ? ('تم. الحركة خلصت. المسافة ' + km + ' كيلو.') : 'تم. الحركة خلصت.'); }
+  show('sc-done');
+  setTimeout(function(){ S.odo=''; S.desc=''; route(); }, offline ? 3200 : 2600);
+}
+
+/* ---------- الأحداث ---------- */
+document.querySelector('.pad').addEventListener('click', function(ev){
+  var b = ev.target.closest('.key');
+  if(b) keyPress(b.getAttribute('data-k'));
+});
+$('odo-ok').addEventListener('click', function(ev){ ev.stopPropagation(); odoOk(); });
+$('mic').addEventListener('click', function(){ vib(40); if(listening) stopRec(); else startRec(); });
+$('voice-ok').addEventListener('click', function(){ vib(30); goConfirm(); });
+$('voice-again').addEventListener('click', function(){ vib(30); tries=0; goVoice(); });
+$('confirm-send').addEventListener('click', doSend);
+$('nonet-retry').addEventListener('click', function(){ vib(30); boot(); });
+$('pass-ok').addEventListener('click', passOk);
+$('pass-input').addEventListener('keydown', function(ev){ if(ev.key === 'Enter') passOk(); });
+
+window.addEventListener('online', function(){ paintBadge(); flush().then(refresh).catch(function(){}); });
+window.addEventListener('offline', paintBadge);
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible'){ flush().then(refresh).catch(function(){}); }
+});
+
+var autoStarted = false;
+function autoBoot(){ if(autoStarted) return; autoStarted = true; boot(); }
+document.addEventListener('DOMContentLoaded', autoBoot);
+if(document.readyState !== 'loading'){ autoBoot(); }
+
+})();
+</script>
+</body>
+</html>
